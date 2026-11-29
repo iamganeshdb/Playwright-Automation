@@ -1,3 +1,5 @@
+/// <reference types="node" />
+
 // Saves an authenticated browser state, places an order, and opens it from order history.
 import { expect, test, type BrowserContext } from '@playwright/test';
 
