@@ -17,7 +17,7 @@ npm ci
 npx playwright install chromium
 ```
 
-## Run tests
+## How to run
 
 Run both language suites:
 
