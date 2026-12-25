@@ -3,6 +3,7 @@ const Exceljs=require('exceljs');
 const {test,expect} = require('@playwright/test');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
+const { POManager } = require('../../page-objects/javascript/POManager');
 
 async function WriteexcelTest(searchText,replaceText,change,filePath){
 const workbook = new Exceljs.Workbook();
@@ -45,13 +46,11 @@ test("downloads, edits, and uploads an Excel file",async({page})=>
     const searchText="Kivi";
     const replaceText="100";
     const FilePath=process.env.EXCEL_TEST_FILE ?? join(tmpdir(), 'playwright-download.xlsx');
- await page.goto("https://rahulshettyacademy.com/upload-download-test/index.html");
- const downloadpromise=page.waitForEvent("download");
- await page.getByText('Download').click();
- const download = await downloadpromise;
+ const excel = new POManager(page).getExcelUploadPage();
+ await excel.goto();
+ const download = await excel.download();
  await download.saveAs(FilePath);
  await WriteexcelTest(searchText,replaceText,{rowChange:0,columnChange:2}, FilePath);
-await page.locator('#fileinput').setInputFiles(FilePath);
-const desiredRow=await page.getByRole('row').filter({hasText:searchText});
-await expect( desiredRow.locator("#cell-4-undefined")).toContainText(replaceText);
+await excel.upload(FilePath);
+await excel.verifyUploadedValue(searchText, replaceText);
 })

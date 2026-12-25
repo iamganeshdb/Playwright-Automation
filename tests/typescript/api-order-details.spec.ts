@@ -1,6 +1,7 @@
 // Creates an order through the API, then verifies its details in the authenticated orders UI.
-import { expect, request, test } from '@playwright/test';
+import { request, test } from '@playwright/test';
 import { ApiTestUtils, type CreatedOrder } from '../../test-utilities/typescript/api-test-utils';
+import { POManager } from '../../page-objects/typescript/POManager';
 
 const loginPayload = {
   userEmail: 'anshika@gmail.com',
@@ -26,11 +27,9 @@ test('verifies details for an API-created order', async ({ page }) => {
     window.localStorage.setItem('token', token);
   }, createdOrder.token);
 
-  await page.goto('https://rahulshettyacademy.com/client/');
-  await page.locator("button[routerlink*='myorders']").click();
-
-  const orderRow = page.locator('tbody tr').filter({ hasText: createdOrder.orderId });
-  await expect(orderRow).toBeVisible();
-  await orderRow.getByRole('button').first().click();
-  await expect(page.locator('.col-text')).toContainText(createdOrder.orderId);
+  const orders = new POManager(page).getOrdersPage();
+  await orders.gotoHome();
+  await orders.navigateToOrders();
+  await orders.openOrder(createdOrder.orderId);
+  await orders.verifyOrderDetails(createdOrder.orderId);
 });

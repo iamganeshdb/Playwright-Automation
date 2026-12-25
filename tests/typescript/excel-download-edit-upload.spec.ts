@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import ExcelJS, { type Worksheet } from 'exceljs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { POManager } from '../../page-objects/typescript/POManager';
 
 interface CellPosition {
   row: number;
@@ -42,14 +43,12 @@ test('downloads, edits, and uploads an Excel file', async ({ page }) => {
   const replacement = '100';
   const filePath = process.env.EXCEL_TEST_FILE ?? join(tmpdir(), 'playwright-download.xlsx');
 
-  await page.goto('https://rahulshettyacademy.com/upload-download-test/index.html');
-  const downloadPromise = page.waitForEvent('download');
-  await page.getByText('Download').click();
-  const download = await downloadPromise;
+  const excel = new POManager(page).getExcelUploadPage();
+  await excel.goto();
+  const download = await excel.download();
   await download.saveAs(filePath);
   await editWorkbook(filePath, searchText, replacement);
 
-  await page.locator('#fileinput').setInputFiles(filePath);
-  const matchingRow = page.getByRole('row').filter({ hasText: searchText });
-  await expect(matchingRow.locator('#cell-4-undefined')).toContainText(replacement);
+  await excel.upload(filePath);
+  await excel.verifyUploadedValue(searchText, replacement);
 });

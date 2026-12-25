@@ -1,6 +1,7 @@
 // Verifies failed checkout requests show feedback without creating a real order.
 import { expect, test } from '@playwright/test';
 import { addToCart, login, selectCountry } from '../../test-utilities/typescript/ecommerce-test-helpers';
+import { POManager } from '../../page-objects/typescript/POManager';
 
 test('shows an error when invalid checkout data is rejected', async ({ page }) => {
   let interceptedOrderRequest = false;
@@ -11,14 +12,10 @@ test('shows an error when invalid checkout data is rejected', async ({ page }) =
 
   await login(page);
   await addToCart(page);
-  await page.locator("[routerlink*='cart']").click();
-  await page.getByRole('button', { name: 'Checkout' }).click();
-  await page.locator('.input.txt.text-validated').first().fill('123');
-  await page.locator("//div[@class='payment__cc']//div[2]//input[1]").fill('invalid');
-  await selectCountry(page, 'India');
-  await page.locator('.btnn').click();
-
-  await expect(page.getByText('Unknown error occured', { exact: true })).toBeVisible();
+  const po = new POManager(page);
+  await po.getDashboardPage().navigateToCart();
+  await po.getCartPage().openCheckout();
+  await po.getCheckoutPage().submitInvalidDetails('India');
+  await po.getCheckoutPage().verifyRejectedRequest();
   expect(interceptedOrderRequest).toBe(true);
-  await expect(page.getByText(/Order Placed Successfully/i)).toHaveCount(0);
 });

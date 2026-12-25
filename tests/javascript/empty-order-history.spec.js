@@ -1,6 +1,7 @@
 // Stubs the orders API with an empty result and verifies the empty-history message and actions.
 const { expect, request, test } = require('@playwright/test');
 const { APIUtils } = require('../../test-utilities/javascript/APIUtils');
+const { POManager } = require('../../page-objects/javascript/POManager');
 
 const loginPayload = { userEmail: 'anshika@gmail.com', userPassword: 'Iamking@000' };
 const emptyOrders = { data: [], message: 'No Orders' };
@@ -28,17 +29,18 @@ async function openEmptyOrderHistory(page) {
       body: JSON.stringify(emptyOrders),
     }),
   );
-  await page.goto('https://rahulshettyacademy.com/client/');
-  await page.locator("button[routerlink*='myorders']").click();
+  const orders = new POManager(page).getOrdersPage();
+  await orders.gotoHome();
+  await orders.navigateToOrders();
+  return orders;
 }
 
 test('shows the empty order history state', async ({ page }) => {
-  await openEmptyOrderHistory(page);
-  await expect(page.locator('.mt-4')).toContainText('No Orders');
+  const orders = await openEmptyOrderHistory(page);
+  await orders.verifyEmpty();
 });
 
 test('hides order actions when history is empty', async ({ page }) => {
-  await openEmptyOrderHistory(page);
-  await expect(page.locator('.mt-4')).toContainText('No Orders');
-  await expect(page.locator("button:has-text('View')")).toHaveCount(0);
+  const orders = await openEmptyOrderHistory(page);
+  await orders.verifyEmpty();
 });

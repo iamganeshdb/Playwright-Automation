@@ -1,5 +1,6 @@
 // Completes a customer order and verifies the confirmation and resulting order-history entry.
 import { expect, test } from '@playwright/test';
+import { POManager } from '../../page-objects/typescript/POManager';
 
 interface OrderData {
   userName: string;
@@ -20,39 +21,15 @@ test('completes checkout and verifies order history', async ({ page }) => {
   }
 
   test.setTimeout(180000);
-  await page.goto('https://rahulshettyacademy.com/client/#/auth/login');
-  await page.locator('#userEmail').fill(orderData.userName);
-  await page.locator('#userPassword').fill(orderData.passWord);
-  await page.locator('#login').click();
-  await expect(page.locator('.card-body').first()).toBeVisible({ timeout: 30000 });
-
-  const product = page.locator('.card-body').filter({ hasText: orderData.productName }).first();
-  await product.getByRole('button', { name: 'Add To Cart' }).click();
-  await page.locator("button[routerlink*='cart']").click();
-  await expect(page.locator('h3').filter({ hasText: orderData.productName })).toBeVisible();
-  await page.getByRole('button', { name: /checkout/i }).click();
-  await expect(page.getByText('Payment Method')).toBeVisible();
-  await page.getByText('Credit Card', { exact: true }).click();
-
-  await page.locator('.input.txt.text-validated').first().fill(orderData.cardNumber);
-  await page.locator("//div[@class='payment__cc']//div[2]//input[1]").fill(orderData.cvv);
-  await page.locator('input[placeholder="Select Country"]')
-    .pressSequentially(orderData.country.slice(0, 3), { delay: 100 });
-  const countryButtons = page.locator('.ta-results button');
-  await countryButtons.first().waitFor({ state: 'visible' });
-  const countryLabels = await countryButtons.allTextContents();
-  const countryIndex = countryLabels.findIndex((label) => label.trim() === orderData.country);
-  if (countryIndex === -1) {
-    throw new Error(`Country option "${orderData.country}" was not found.`);
-  }
-  await countryButtons.nth(countryIndex).click();
-  await page.locator('.btnn').click();
-  await expect(page.getByText(/Thankyou for the order/i)).toBeVisible({ timeout: 60000 });
-
-  const orderId = (await page.locator('label.ng-star-inserted').textContent())?.trim();
-  if (!orderId) {
-    throw new Error('Order confirmation did not include an order ID.');
-  }
-  await page.locator("button[routerlink*='myorders']").click();
-  await expect(page.locator('tbody')).toContainText(orderData.productName);
+  const po = new POManager(page);
+  await po.getLoginPage().goto();
+  await po.getLoginPage().validLogin(orderData.userName, orderData.passWord);
+  await po.getDashboardPage().SearchProduct(orderData.productName);
+  await po.getDashboardPage().navigateToCart();
+  await po.getCartPage().verifyCartContains(orderData.productName);
+  await po.getCartPage().enterDetails(orderData.cardNumber, orderData.cvv);
+  await po.getCartPage().addInfo(orderData.country);
+  await po.getCartPage().verifyOrderConfirmation();
+  await po.getOrdersPage().navigateToOrders();
+  await po.getOrdersPage().verifyOrderByText(orderData.productName);
 });

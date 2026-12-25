@@ -1,6 +1,7 @@
 // Verifies order deletion while intercepting the request to protect account data.
 import { expect, test } from '@playwright/test';
 import { login, mockOrder, mockOrderId } from '../../test-utilities/typescript/ecommerce-test-helpers';
+import { POManager } from '../../page-objects/typescript/POManager';
 
 test('deletes the mocked order without modifying account data', async ({ page }) => {
   let orderDeleted = false;
@@ -36,11 +37,8 @@ test('deletes the mocked order without modifying account data', async ({ page })
   });
 
   await login(page);
-  await page.locator("button[routerlink*='myorders']").click();
-  const row = page.locator('tbody tr').filter({ hasText: mockOrder.productName });
-  await expect(row).toBeVisible();
-  await row.getByRole('button', { name: 'Delete' }).click();
-
-  await expect(row).toHaveCount(0);
+  const orders = new POManager(page).getOrdersPage();
+  await orders.navigateToOrders();
+  await orders.deleteOrder(mockOrder.productName);
   expect(deleteRequestUrl).toContain(mockOrderId);
 });

@@ -26,5 +26,5 @@ test('places an order through checkout and verifies confirmation', async ({ page
   await poManager.getCartPage().enterDetails(orderData.cardNumber, orderData.cvv);
   await poManager.getCartPage().addInfo(orderData.country);
 
-  await expect(page.getByText(/Thankyou for the order/i)).toBeVisible();
+  await poManager.getCartPage().verifyOrderConfirmation();
 });
